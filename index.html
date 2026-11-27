@@ -47,7 +47,7 @@ body{font-size:1rem}.stat-label,.stat-note,.unit{font-size:.875rem}.raw-time,tab
 </div></dialog><script src="./vendor/xlsx-0.20.3.js"></script><script>function canonicalField(value) {
   return String(value).normalize('NFKC').toLowerCase().replace(/\(\s*(?:required|必填)\s*\)/g, '').replace(/[\s_-]/g, '');
 }
-function suggestMapping(fields) {
+function suggestMapping(fields, { forHeaderDetection = false } = {}) {
   const aliases = {
     id: ['workordernumber', '工单编号', 'name', 'casenumber'],
     call: ['accountcalltime', '客户来电时间', '来电时间'],
@@ -61,12 +61,13 @@ function suggestMapping(fields) {
     priority: ['priority', '优先级'],
     onsiteService: ['serviceonsiteornot', 'onsiteservice', '是否现场服务', '是否上门']
   };
+  const normalized = fields.map(field => ({ key: field.key, name: canonicalField(field.sourceLabel ?? field.label ?? field.key) }));
   const result = {};
   for (const [key, names] of Object.entries(aliases)) {
     result[key] = '';
     for (const name of names) {
-      const matches = fields.filter(f => [f.key, f.label].some(x => canonicalField(x) === name));
-      if (matches.length === 1) { result[key] = matches[0].key; break; }
+      const matches = normalized.filter(field => field.name === name);
+      if (matches.length === 1 || forHeaderDetection && matches.length > 0) { result[key] = matches[0].key; break; }
       if (matches.length > 1) break;
     }
   }
@@ -109,26 +110,41 @@ function rowsFromExcel(book, name, XLSX) {
   if (!sheet?.['!ref']) throw new Error('工作表没有数据');
   const range = XLSX.utils.decode_range(sheet['!ref']);
   if (range.e.c - range.s.c > 999 || range.e.r - range.s.r > 50021) throw new Error('工作表超过读取上限：最多 50,000 条记录、1,000 列');
-  const valueAt = (r, c) => excelCellValue(sheet[XLSX.utils.encode_cell({ r, c })], !!book.Workbook?.WBProps?.date1904, XLSX);
+  const date1904 = !!book.Workbook?.WBProps?.date1904;
+  const letters = Array.from({ length: range.e.c - range.s.c + 1 }, (_, i) => XLSX.utils.encode_col(range.s.c + i));
+  const valueAt = (r, letter) => excelCellValue(sheet[letter + (r + 1)], date1904, XLSX);
   let headerRow = -1, headers;
   for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 19); r++) {
-    const values = Array.from({ length: range.e.c - range.s.c + 1 }, (_, i) => String(valueAt(r, range.s.c + i)).trim());
+    const values = letters.map(letter => String(valueAt(r, letter)).trim());
     if (!values.some(Boolean)) continue;
     if (headerRow < 0) { headerRow = r; headers = values; }
-    const found = suggestMapping(values.filter(Boolean).map(key => ({ key, label: key })));
+    const candidate = values.flatMap((label, i) => label ? [{ key: letters[i], label }] : []);
+    const found = suggestMapping(candidate, { forHeaderDetection: true });
     if (found.call && found.dispatch && found.arrival) { headerRow = r; headers = values; break; }
   }
   if (headerRow < 0) throw new Error('工作表没有表头');
-  const named = headers.filter(Boolean);
-  if (new Set(named).size !== named.length) throw new Error('工作表包含重复表头，请检查工单数据工作表');
-  const columns = headers.map((key, i) => ({ key, c: range.s.c + i })).filter(x => x.key);
+  const occurrences = new Map();
+  for (const header of headers) {
+    const name = canonicalField(header);
+    occurrences.set(name, (occurrences.get(name) ?? 0) + 1);
+  }
+  const fields = headers.flatMap((sourceLabel, i) => {
+    if (!sourceLabel) return [];
+    const key = letters[i];
+    const repeated = occurrences.get(canonicalField(sourceLabel)) > 1;
+    return [{ key, sourceLabel, label: repeated ? sourceLabel + '（Excel 列 ' + key + '）' : sourceLabel }];
+  });
   const rows = [];
   for (let r = headerRow + 1; r <= range.e.r; r++) {
-    const entries = columns.map(({ key, c }) => [key, valueAt(r, c)]);
-    if (entries.some(([, v]) => v !== '' && v != null)) rows.push(Object.fromEntries(entries));
+    const entries = [];
+    for (const { key } of fields) {
+      const value = valueAt(r, key);
+      if (value !== '' && value != null) entries.push([key, value]);
+    }
+    if (entries.length) rows.push(Object.fromEntries(entries));
     if (rows.length > 50000) throw new Error('工单超过 50,000 条，请分批导入');
   }
-  return extractRows(rows);
+  return { rows, fields };
 }
 function parseTime(value, offset = 480) {
   if (value == null || String(value).trim() === '' || value === '--') return { ms: null, reason: 'missing' };
@@ -438,7 +454,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
 }
 (function clientApp() {
   const $ = id => document.getElementById(id);
-  const state = { rows: [], mapping: {}, page: 1, source: '尚未载入数据', book: null, fileName: '' };
+  const state = { rows: [], fields: [], mapping: {}, page: 1, source: '尚未载入数据', book: null, fileName: '' };
   const labels = { ok: '有效', missing_start: '缺少开始时间', missing_end: '缺少结束时间', invalid_start: '开始时间格式错误', invalid_end: '结束时间格式错误', negative: '时间顺序异常' };
   const offset = () => Number($('zone').value);
   const txt = value => value == null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -459,7 +475,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     for (const k of Object.keys(suggested)) {
       const select = $('map-' + k);
       select.replaceChildren(new Option(['call', 'dispatch', 'arrival'].includes(k) ? '请选择原始时间字段' : '不选择', ''));
-      for (const f of fields) select.add(new Option(f.label === f.key ? f.key : f.label + ' · ' + f.key, f.key));
+      for (const field of fields) select.add(new Option(field.label, field.key));
       const choice = preferred[k];
       select.value = fields.some(f => f.key === choice) ? choice : suggested[k];
     }
@@ -500,36 +516,39 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     $('table-foot').textContent = '显示 ' + rows.length + ' / 已载入 ' + state.rows.length + ' 条 · 按各指标的有效记录分别统计';
     $('quality-complete').textContent = complete + ' 条完整'; $('quality-pending').textContent = rows.length - complete - invalid + ' 条待补齐'; $('quality-invalid').textContent = invalid + ' 条异常';
   }
-  function loadRows(rows, source) {
+  function fieldsFromRows(rows) {
+    const keys = new Set();
+    for (const row of rows) for (const key of Object.keys(row)) keys.add(key);
+    return [...keys].map(key => ({ key, label: key }));
+  }
+  function loadRows(rows, source, fields = fieldsFromRows(rows)) {
     if (!rows.length) throw new Error('文件中没有工单记录');
-    state.pendingRows = rows; state.pendingSource = source;
-    const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
-    setFields(keys.map(k => ({ key: k, label: k })));
+    state.pending = { rows, fields, source };
+    setFields(fields);
     $('field-settings').hidden = false;
     const selected = mapping();
     if (selected.call && selected.dispatch && selected.arrival) {
       apply();
       notice('已导入 ' + rows.length.toLocaleString() + ' 条，已匹配三个原始时间字段。可点击“字段设置”核对或切换工作表。');
     } else {
-      notice('已读取 ' + rows.length.toLocaleString() + ' 条，请选择三个原始时间字段并应用。');
+      notice('已读取 ' + rows.length.toLocaleString() + ' 条。请选择三个原始时间字段，同名列可按 Excel 列字母区分。');
       if (!$('connection').open) $('connection').showModal();
     }
   }
   function apply() {
     state.mapping = validateMapping(mapping());
-    if (state.pendingRows) {
-      state.rows = state.pendingRows;
-      state.source = state.pendingSource;
-      state.pendingRows = null;
+    if (state.pending) {
+      state.rows = state.pending.rows;
+      state.fields = state.pending.fields;
+      state.source = state.pending.source;
+      state.pending = null;
       dashboard.reset();
     }
     state.page = 1; refreshRows();
     notice('字段映射已应用。时长按两个原始时间戳直接相减，不扣除夜间或周末。');
   }
   $('field-settings').onclick = () => {
-    const rows = state.pendingRows || state.rows;
-    const keys = [...new Set(rows.flatMap(Object.keys))];
-    setFields(keys.map(key => ({ key, label: key })), state.pendingRows ? {} : state.mapping);
+    setFields(state.pending?.fields ?? state.fields, state.pending ? {} : state.mapping);
     $('connection').showModal();
   };
   $('close-dialog').onclick = () => $('connection').close();
@@ -548,11 +567,11 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
         const book = readExcel(bytes, XLSX), sheets = visibleSheets(book);
         if (!sheets.length) throw new Error('Excel 中没有可见工作表');
         const choices = $('sheet-choice'); choices.replaceChildren(...sheets.map(n => new Option(n, n)));
-        const rows = rowsFromExcel(book, sheets[0], XLSX);
+        const { rows, fields } = rowsFromExcel(book, sheets[0], XLSX);
         if (!rows.length) throw new Error('工作表没有工单记录');
         state.book = book; state.fileName = f.name;
         $('excel-sheets').hidden = false;
-        loadRows(rows, 'Excel 导入 · ' + f.name + ' / ' + sheets[0]);
+        loadRows(rows, 'Excel 导入 · ' + f.name + ' / ' + sheets[0], fields);
       } else {
         if (/\.xls$/i.test(f.name)) throw new Error('旧版 .xls 请在 Excel 中另存为 .xlsx 后导入');
         if (!/\.(csv|json)$/i.test(f.name)) throw new Error('请选择 .xlsx、.csv 或 .json 文件');
@@ -562,15 +581,19 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
         state.book = null; $('excel-sheets').hidden = true;
         loadRows(rows, '文件导入 · ' + f.name);
       }
-      if ($('connection').open && !state.pendingRows) $('connection').close();
+      if ($('connection').open && !state.pending) $('connection').close();
     } catch (e) { notice(e.message, true); } finally { $('import').disabled = false; $('demo').disabled = false; event.target.value = ''; }
   };
   $('sheet-choice').onchange = () => {
-    try { loadRows(rowsFromExcel(state.book, $('sheet-choice').value, XLSX), 'Excel 导入 · ' + state.fileName + ' / ' + $('sheet-choice').value); }
+    try {
+      const sheet = $('sheet-choice').value;
+      const { rows, fields } = rowsFromExcel(state.book, sheet, XLSX);
+      loadRows(rows, 'Excel 导入 · ' + state.fileName + ' / ' + sheet, fields);
+    }
     catch (e) { notice(e.message, true); }
   };
   $('demo').onclick = () => {
-    state.pendingRows = null; state.book = null; $('excel-sheets').hidden = true; $('field-settings').hidden = false;
+    state.pending = null; state.book = null; $('excel-sheets').hidden = true; $('field-settings').hidden = false;
     state.rows = [
       { name: 'DEMO-001', Region: '华东', 'Account Call Time': '2026-11-16 09:00', 'Dispatch Time': '2026-11-16 09:45', 'Arrival Time': '2026-11-16 11:55' },
       { name: 'DEMO-002', Region: '华南', 'Account Call Time': '2026-11-16 23:40', 'Dispatch Time': '2026-11-17 00:10', 'Arrival Time': '2026-11-17 02:40' },
@@ -587,7 +610,8 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     ];
     const headers = ['Service Region', 'Country', 'Modality', 'Work Order Type', 'Work Order Status', 'Priority', 'Service On-Site or Not'];
     state.rows.forEach((row, i) => Object.assign(row, Object.fromEntries(headers.map((key, j) => [key, examples[i][j]]))));
-    setFields(Object.keys(state.rows[0]).map(k => ({ key: k, label: k }))); state.mapping = mapping();
+    state.fields = fieldsFromRows(state.rows);
+    setFields(state.fields); state.mapping = mapping();
     state.source = '演示数据 · 5 条虚构工单'; state.page = 1;
     dashboard.reset(); refreshRows();
     notice('当前为虚构演示数据。DEMO-001：Oncall 45 分钟，Onsite 130 分钟。');
