@@ -30,13 +30,13 @@ body{font-size:1rem}.stat-label,.stat-note,.unit{font-size:.875rem}.raw-time,tab
 <main id="overview"><div class="topline"><span>服务运营 &nbsp; / &nbsp; 响应时间</span></div>
 <header><div><div class="eyebrow">SERVICE PERFORMANCE</div><h1>响应时间工作台</h1><p id="source" class="muted">尚未载入数据</p></div><div class="actions"><button class="ghost" id="demo">载入示例</button><button id="field-settings" hidden>字段设置</button><button class="primary" id="import">导入工单</button></div></header>
 <div class="formula"><div><strong>ONCALL</strong>Dispatch Time − Account Call Time</div><div><strong>ONSITE</strong>Arrival Time − Dispatch Time</div><span>自然经过时间 · 跨天连续计算</span></div>
-<section class="card dashboard-filters" aria-labelledby="filter-title"><h2 id="filter-title">筛选工单</h2><div class="control-grid"><label>地区<select id="filter-region"><option value="">全部</option></select></label><label>国家<select id="filter-country"><option value="">全部</option></select></label><label>设备类别<select id="filter-modality"><option value="">全部</option></select></label><label>工单类型<select id="filter-type"><option value="">全部</option></select></label><label>工单状态<select id="filter-workStatus"><option value="">全部</option></select></label><label>优先级<select id="filter-priority"><option value="">全部</option></select></label><label>现场服务<select id="filter-onsiteService"><option value="">全部</option></select></label><label>数据质量<select id="status-filter"><option value="">全部</option><option value="complete">完整</option><option value="pending">待补齐</option><option value="invalid">异常</option></select></label><label>日期口径<select id="date-basis"><option value="call">来电时间</option><option value="dispatch">派单时间</option><option value="arrival">到达时间</option></select></label><label>开始日期<input id="date-from" type="date"></label><label>结束日期<input id="date-to" type="date"></label><label>搜索<input id="search" type="search" placeholder="工单编号、地区、国家"></label></div><div class="dashboard-controls"><button id="reset" class="ghost">重置筛选</button><span id="filter-summary" class="muted" role="status"></span></div></section>
+<section class="card dashboard-filters" aria-labelledby="filter-title"><h2 id="filter-title">筛选工单</h2><div class="control-grid"><label>地区<select id="filter-region"><option value="">全部</option></select></label><label>国家<select id="filter-country"><option value="">全部</option></select></label><label>设备类别<select id="filter-modality"><option value="">全部</option></select></label><label>工单类型<select id="filter-type"><option value="">全部</option></select></label><label>工单状态<select id="filter-workStatus"><option value="">全部</option></select></label><label>优先级<select id="filter-priority"><option value="">全部</option></select></label><label>现场服务<select id="filter-onsiteService"><option value="">全部</option></select></label><label>数据质量<select id="status-filter"><option value="">全部</option><option value="complete">完整</option><option value="pending">待补齐</option><option value="invalid">异常</option><option value="late_dispatch">派单晚于到达</option></select></label><label>日期口径<select id="date-basis"><option value="call">来电时间</option><option value="dispatch">派单时间</option><option value="arrival">到达时间</option></select></label><label>开始日期<input id="date-from" type="date"></label><label>结束日期<input id="date-to" type="date"></label><label>搜索<input id="search" type="search" placeholder="工单编号、地区、国家"></label></div><div class="dashboard-controls"><button id="reset" class="ghost">重置筛选</button><span id="filter-summary" class="muted" role="status"></span></div></section>
 <section class="stats" aria-label="响应指标"><div class="card stat"><div class="stat-label">筛选后工单</div><div class="stat-number" id="count">0</div><div class="stat-note">当前筛选范围内的记录</div></div><div class="card stat teal"><div class="stat-label">平均 Oncall response time</div><div class="stat-number"><span id="oncall-avg">—</span><span class="unit">小时</span></div><div class="stat-note" id="oncall-note"></div><span class="metric-details muted" id="oncall-sla"></span></div><div class="card stat teal"><div class="stat-label">平均 Onsite response time</div><div class="stat-number"><span id="onsite-avg">—</span><span class="unit">小时</span></div><div class="stat-note" id="onsite-note"></div><span class="metric-details muted" id="onsite-sla"></span></div><div class="card stat amber"><div class="stat-label">需要关注的工单</div><div class="stat-number" id="quality">0</div><div class="stat-note" id="quality-note"></div></div></section>
 <div id="message" class="message" role="status" aria-live="polite">导入文件后开始计算。工单数据在当前浏览器内处理。</div>
 <section class="card dashboard-panel" id="analysis"><h2>地区与国家对比</h2><div class="dashboard-controls"><label>分组方式<select id="group-by"><option value="region">地区</option><option value="country">国家</option><option value="region-country">地区 × 国家</option></select></label><label>排序<select id="group-sort"><option value="count">工单数（降序）</option><option value="oncall">Oncall P90（降序）</option><option value="onsite">Onsite P90（降序）</option><option value="invalid">异常数（降序）</option></select></label><label>Oncall SLA（小时）<input id="sla-oncall" type="number" min="0" step="any" placeholder="选填"></label><label>Onsite SLA（小时）<input id="sla-onsite" type="number" min="0" step="any" placeholder="选填"></label><button id="export-groups" disabled>导出分组统计</button></div><p class="muted">点击分组名称筛选工单。SLA 达标率按该指标有效工单计算，等于目标值计为达标。</p><div class="group-table-wrap"><table aria-label="地区与国家统计"><thead id="group-head"></thead><tbody id="group-body"></tbody></table></div><p id="group-empty" class="muted">导入数据后显示分组统计</p></section><section class="card dashboard-panel"><h2>响应时长趋势</h2><div class="dashboard-controls"><label>时间粒度<select id="trend-resolution"><option value="week">周（周一开始）</option><option value="month">月</option><option value="day">日</option></select></label><label>指标<select id="trend-stat"><option value="median">中位数</option><option value="p90">P90</option><option value="average">平均值</option></select></label></div><div class="trend-legend"><span>Oncall</span><span>Onsite</span></div><div class="trend-grid" id="trend-grid"></div><p class="muted summary-note" id="trend-note"></p></section>
 <section class="card records-card" id="details"><div class="section-head"><div><h2>工单明细</h2></div><button id="export" class="small-button" disabled>导出明细</button></div>
 <div class="table-scroll"><table><thead><tr><th>工单编号</th><th>地区</th><th>国家</th><th>ACCOUNT CALL TIME</th><th>DISPATCH TIME</th><th>ARRIVAL TIME</th><th>ONCALL</th><th>ONSITE</th><th>数据状态</th></tr></thead><tbody id="records"></tbody></table></div><div class="empty" id="empty"><div class="empty-symbol">◷</div><p id="empty-text">导入 Excel、CSV 或 JSON 工单数据</p></div><div class="table-footer"><span id="table-foot"></span><div class="pagination"><button id="prev" aria-label="上一页">‹</button><span id="page-label">1 / 1</span><button id="next" aria-label="下一页">›</button></div></div></section>
-<section class="card dashboard-panel"><div class="section-head"><div><h2>数据质量与统计口径</h2><p>每项指标独立判断有效性</p></div></div><div class="analysis-body"><div class="quality-row"><span id="quality-complete"></span><span id="quality-pending"></span><span id="quality-invalid"></span></div><div class="rules">缺失或格式错误的时间不计入对应指标的平均值。<br>结束早于开始的记录标记异常，不取绝对值。<br>0 分钟是有效响应；跨日、周末连续计时。<br>P90 使用最近秩法。</div></div></section>
+<section class="card dashboard-panel"><div class="section-head"><div><h2>数据质量与统计口径</h2></div></div><div class="analysis-body"><div class="quality-row"><span id="quality-complete"></span><span id="quality-pending"></span><span id="quality-invalid"></span></div><div class="rules">派单晚于到达时，Oncall 和 Onsite 均不计入响应时间统计。<br>其他缺失或格式错误的时间只影响对应指标。<br>结束早于开始的记录标记异常，不取绝对值。<br>0 分钟是有效响应；跨日、周末连续计时。<br>P90 使用最近秩法。</div></div></section>
 <footer><span>SERVICE RESPONSE &nbsp; / &nbsp; 从原始时间开始</span><span>刷新或关闭页面会清除本次载入的数据</span></footer>
 </main><input hidden type="file" id="file" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json">
 <dialog id="connection" aria-labelledby="dialog-title"><div class="dialog-head"><div><h2 id="dialog-title">字段设置</h2></div><button id="close-dialog" class="ghost" aria-label="关闭">✕</button></div><div class="dialog-body">
@@ -178,7 +178,12 @@ function duration(start, end) {
 }
 function measure(row, map, offset = 480) {
   const call = parseTime(row[map.call], offset), dispatch = parseTime(row[map.dispatch], offset), arrival = parseTime(row[map.arrival], offset);
-  const oncall = duration(call, dispatch), onsite = duration(dispatch, arrival);
+  const onsite = duration(dispatch, arrival);
+  if (onsite.status === 'negative') {
+    const excluded = { ms: null, status: 'late_dispatch' };
+    return { row, call, dispatch, arrival, oncall: excluded, onsite: excluded, status: 'invalid' };
+  }
+  const oncall = duration(call, dispatch);
   const states = [oncall.status, onsite.status];
   const status = states.some(x => x === 'negative' || x.startsWith('invalid')) ? 'invalid' : states.some(x => x.startsWith('missing')) ? 'pending' : 'complete';
   return { row, call, dispatch, arrival, oncall, onsite, status };
@@ -315,7 +320,8 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     const to = end ? parseTime(end + ' 23:59:59.999', offset()).ms : Infinity;
     const selected = dimensions.map(key => [key, $('filter-' + key).value]).filter(([, value]) => value);
     return rows.filter(row => {
-      if (status && row.status !== status) return false;
+      const quality = status === 'late_dispatch' ? row.oncall.status : row.status;
+      if (status && quality !== status) return false;
       if (selected.some(([key, value]) => row.dimensions[key] !== value)) return false;
       if ((start || end) && (row[basis].ms === null || row[basis].ms < from || row[basis].ms > to)) return false;
       if (!search) return true;
@@ -455,7 +461,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
 (function clientApp() {
   const $ = id => document.getElementById(id);
   const state = { rows: [], fields: [], mapping: {}, page: 1, source: '尚未载入数据', book: null, fileName: '' };
-  const labels = { ok: '有效', missing_start: '缺少开始时间', missing_end: '缺少结束时间', invalid_start: '开始时间格式错误', invalid_end: '结束时间格式错误', negative: '时间顺序异常' };
+  const labels = { ok: '有效', missing_start: '缺少开始时间', missing_end: '缺少结束时间', invalid_start: '开始时间格式错误', invalid_end: '结束时间格式错误', negative: '时间顺序异常', late_dispatch: '派单晚于到达，已排除' };
   const offset = () => Number($('zone').value);
   const txt = value => value == null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
   const el = (tag, value, cls) => { const e = document.createElement(tag); if (value != null) e.textContent = value; if (cls) e.className = cls; return e; };
@@ -489,8 +495,9 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   }
   function render() {
     const rows = visible(), complete = rows.filter(x => x.status === 'complete').length, invalid = rows.filter(x => x.status === 'invalid').length;
+    const lateDispatch = rows.filter(x => x.oncall.status === 'late_dispatch').length;
     $('count').textContent = rows.length.toLocaleString(); $('quality').textContent = (rows.length - complete).toLocaleString();
-    $('quality-note').textContent = (rows.length - complete - invalid) + ' 条待补齐 · ' + invalid + ' 条异常';
+    $('quality-note').textContent = (rows.length - complete - invalid) + ' 条待补齐 · ' + invalid + ' 条异常' + (lateDispatch ? '（含 ' + lateDispatch + ' 条派单晚于到达）' : '');
     dashboard.render(rows);
     $('source').textContent = state.source;
     const pages = Math.max(1, Math.ceil(rows.length / 20)); state.page = Math.min(state.page, pages);
@@ -508,7 +515,8 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
         tr.append(td);
       }
       for (const k of ['oncall', 'onsite']) { const td = el('td', pretty(x[k].ms), x[k].ms == null ? 'muted' : 'duration'); td.title = labels[x[k].status]; tr.append(td); }
-      const td = el('td'), badge = el('span', { complete: '完整', pending: '待补齐', invalid: '异常' }[x.status], 'badge ' + x.status);
+      const statusText = x.oncall.status === 'late_dispatch' ? '派单晚于到达' : { complete: '完整', pending: '待补齐', invalid: '异常' }[x.status];
+      const td = el('td'), badge = el('span', statusText, 'badge ' + x.status);
       badge.title = 'Oncall：' + labels[x.oncall.status] + '；Onsite：' + labels[x.onsite.status]; td.append(badge); tr.append(td); body.append(tr);
     }
     $('empty').hidden = rows.length > 0;
