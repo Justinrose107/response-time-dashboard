@@ -53,7 +53,6 @@ main{width:100%;min-width:0;max-width:1800px;padding:32px clamp(16px,3vw,42px) 2
 .stat-number{font-size:clamp(1.3rem,2.6vw,2.2rem);font-weight:730;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .unit{font-weight:550;font-size:.875rem;color:var(--muted)}
 .stat-note{color:var(--muted);font-size:.8125rem}
-.stat-note.sla:not(:empty){margin-top:5px;color:var(--oncall)}
 .dashboard-panel,.dashboard-filters{margin-top:16px;padding:18px}
 .dashboard-filters summary{cursor:pointer;margin-bottom:0}
 .dashboard-filters[open] summary,.methodology[open] summary{margin-bottom:13px}
@@ -113,12 +112,12 @@ dialog::backdrop{background:#182c4880}
       <div class="message-row"><p id="message" class="message" role="status" aria-live="polite">Import an Excel, CSV or JSON file to get started.</p><span id="memory-status" class="memory-status" hidden></span></div>
       <section class="stats" aria-label="Response metrics">
         <article class="card stat"><div class="stat-label">Work orders</div><div class="stat-number" id="count">0</div><div class="stat-note">In the current selection</div></article>
-        <article class="card stat oncall"><div class="stat-label">Mean Oncall</div><div class="stat-number"><span id="oncall-avg">—</span> <span class="unit">h</span></div><div class="stat-note" id="oncall-note"></div><div class="stat-note sla" id="oncall-sla"></div></article>
-        <article class="card stat onsite"><div class="stat-label">Mean Onsite</div><div class="stat-number"><span id="onsite-avg">—</span> <span class="unit">h</span></div><div class="stat-note" id="onsite-note"></div><div class="stat-note sla" id="onsite-sla"></div></article>
+        <article class="card stat oncall"><div class="stat-label">Median Oncall</div><div class="stat-number"><span id="oncall-median">—</span> <span class="unit">h</span></div><div class="stat-note" id="oncall-note"></div></article>
+        <article class="card stat onsite"><div class="stat-label">Median Onsite</div><div class="stat-number"><span id="onsite-median">—</span> <span class="unit">h</span></div><div class="stat-note" id="onsite-note"></div></article>
         <article class="card stat quality"><div class="stat-label">Needs review</div><div class="stat-number" id="quality">0</div><div class="stat-note" id="quality-note"></div></article>
       </section>
       <details open class="card dashboard-filters"><summary>Filters</summary><div class="control-grid"><label>Region<select id="filter-region"><option value="">All</option></select></label><label>Country<select id="filter-country"><option value="">All</option></select></label><label>Modality<select id="filter-modality"><option value="">All</option></select></label><label>Order type<select id="filter-type"><option value="">All</option></select></label><label>Order status<select id="filter-workStatus"><option value="">All</option></select></label><label>Priority<select id="filter-priority"><option value="">All</option></select></label><label>Onsite service<select id="filter-onsiteService"><option value="">All</option></select></label><label>Data quality<select id="status-filter"><option value="">All</option><option value="complete">Complete</option><option value="pending">Incomplete</option><option value="invalid">Invalid</option><option value="late_dispatch">Dispatch after arrival</option></select></label><label>Filter dates by<select id="date-basis"><option value="call">Call time</option><option value="dispatch">Dispatch time</option><option value="arrival">Arrival time</option></select></label><label>From<input id="date-from" type="date"></label><label>Through<input id="date-to" type="date"></label><label>Search<input id="search" type="search" placeholder="Order ID, region, country"></label></div><div class="dashboard-controls"><span id="filter-summary" class="muted" role="status"></span><button id="reset">Reset filters</button></div></details>
-      <section class="card dashboard-panel" id="analysis"><h2>Regional performance</h2><div class="dashboard-controls"><label>Group by<select id="group-by"><option value="region">Region</option><option value="country">Country</option><option value="region-country">Region × Country</option></select></label><label>Sort by<select id="group-sort"><option value="count">Order count</option><option value="oncall">Oncall P90</option><option value="onsite">Onsite P90</option><option value="invalid">Invalid records</option></select></label><label>Oncall SLA (h)<input id="sla-oncall" type="number" min="0" step="any" placeholder="Optional"></label><label>Onsite SLA (h)<input id="sla-onsite" type="number" min="0" step="any" placeholder="Optional"></label><button id="export-groups" disabled>Export summary</button></div><p class="muted">Select a group to drill down. SLA rates use valid durations at or below the target.</p><div class="group-table-wrap"><table aria-label="Performance by region and country"><thead id="group-head"></thead><tbody id="group-body"></tbody></table></div><p id="group-empty" class="muted empty">Import work orders to compare regions and countries.</p></section><section class="card dashboard-panel" id="trends"><h2>Response trends</h2><div class="dashboard-controls"><label>Period<select id="trend-resolution"><option value="week">Week (starts Monday)</option><option value="month">Month</option><option value="day">Day</option></select></label><label>Metric<select id="trend-stat"><option value="median">Median</option><option value="p90">P90</option><option value="average">Mean</option></select></label></div><div class="trend-legend"><span>Oncall</span><span>Onsite</span></div><div class="trend-grid" id="trend-grid"></div><p class="muted summary-note" id="trend-note"></p></section>
+      <section class="card dashboard-panel" id="analysis"><h2>Regional performance</h2><div class="dashboard-controls"><label>Group by<select id="group-by"><option value="region">Region</option><option value="country">Country</option><option value="region-country">Region × Country</option></select></label><label>Sort by<select id="group-sort"><option value="count">Order count</option><option value="oncall">Oncall median</option><option value="onsite">Onsite median</option></select></label><button id="export-groups" disabled>Export summary</button></div><p class="muted">Select a group to filter the dashboard.</p><div class="group-table-wrap"><table aria-label="Performance by region and country"><thead id="group-head"></thead><tbody id="group-body"></tbody></table></div><p id="group-empty" class="muted empty">Import work orders to compare regions and countries.</p></section><section class="card dashboard-panel" id="trends"><h2>Response trends</h2><div class="dashboard-controls"><label>Period<select id="trend-resolution"><option value="week">Week (starts Monday)</option><option value="month">Month</option><option value="day">Day</option></select></label><label>Metric<select id="trend-stat"><option value="median">Median</option><option value="average">Mean</option></select></label></div><div class="trend-legend"><span>Oncall</span><span>Onsite</span></div><div class="trend-grid" id="trend-grid"></div><p class="muted summary-note" id="trend-note"></p></section>
       <section class="card dashboard-panel" id="details">
         <div class="panel-head"><h2>Work order details</h2><button id="export" disabled>Export details</button></div>
         <div class="table-scroll"><table aria-label="Work order details"><thead><tr><th>Work order</th><th>Region</th><th>Country</th><th>Account call time</th><th>Dispatch time</th><th>Arrival time</th><th>Oncall</th><th>Onsite</th><th>Data quality</th></tr></thead><tbody id="records"></tbody></table></div>
@@ -131,8 +130,9 @@ dialog::backdrop{background:#182c4880}
         <ul>
           <li>Oncall = Dispatch Time − Account Call Time.</li>
           <li>Onsite = Arrival Time − Dispatch Time.</li>
-          <li>Dispatch after arrival excludes the order from both response metrics, including SLA rates.</li>
-          <li>Missing, invalid or reversed timestamps exclude the affected metric. Durations include nights and weekends. P90 uses nearest rank.</li>
+          <li>Dispatch after arrival excludes the order from both response metrics.</li>
+          <li>Missing, invalid or reversed timestamps exclude the affected metric. Durations include nights and weekends.</li>
+          <li>The median is the midpoint of the valid response times.</li>
         </ul>
       </details>
       <footer>Workbooks are processed and saved in this browser. A new import replaces the saved dataset.</footer>
@@ -360,25 +360,22 @@ async function savedDataset(action, dataset) {
     database.close();
   }
 }
-function summarize(rows, metric, targetMs = null) {
+function summarize(rows, metric) {
   const values = rows.map(row => row[metric].ms).filter(Number.isFinite).sort((a, b) => a - b);
   const n = values.length;
-  if (n === 0) return { n, average: null, median: null, p90: null, max: null, sla: null };
+  if (n === 0) return { n, average: null, median: null };
   const middle = Math.floor(n / 2);
   return {
     n,
     average: values.reduce((a, b) => a + b, 0) / n,
-    median: n % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2,
-    p90: values[Math.ceil(0.9 * n) - 1],
-    max: values[n - 1],
-    sla: targetMs === null ? null : values.filter(v => v <= targetMs).length / n
+    median: n % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2
   };
 }
 function dimensionValue(row, mapping, field) {
   const value = mapping[field] ? row[mapping[field]] : null;
   return value == null || String(value).trim() === '' ? 'Not specified' : String(value).trim();
 }
-function groupResponses(rows, keys, targets) {
+function groupResponses(rows, keys) {
   const buckets = new Map();
   for (const row of rows) {
     const labels = keys.map(key => row.dimensions[key]);
@@ -389,10 +386,8 @@ function groupResponses(rows, keys, targets) {
   return [...buckets.values()].map(group => ({
     labels: group.labels,
     count: group.rows.length,
-    complete: group.rows.filter(row => row.status === 'complete').length,
-    invalid: group.rows.filter(row => row.status === 'invalid').length,
-    oncall: summarize(group.rows, 'oncall', targets.oncall),
-    onsite: summarize(group.rows, 'onsite', targets.onsite)
+    oncall: summarize(group.rows, 'oncall'),
+    onsite: summarize(group.rows, 'onsite')
   }));
 }
 function trendPeriod(ms, offset, resolution) {
@@ -406,17 +401,9 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   const filters = ['search', 'status-filter', 'date-from', 'date-to', ...dimensions.map(k => 'filter-' + k)];
   const metrics = ['oncall', 'onsite'];
   const dateBasis = () => $('date-basis').value;
-  const getTargets = () => Object.fromEntries(metrics.map(metric => {
-    const input = $('sla-' + metric);
-    const hours = input.valueAsNumber;
-    return [metric, input.validity.valid && Number.isFinite(hours) ? hours * 3600000 : null];
-  }));
-  const rate = value => value === null ? '—' : (100 * value).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%';
   const groupKeys = () => $('group-by').value.split('-');
   const groupNames = { region: 'Region', country: 'Country' };
   const metricNames = { oncall: 'Oncall', onsite: 'Onsite' };
-  const measures = [['n', 'Valid'], ['average', 'Mean'], ['median', 'Median'], ['p90', 'P90'], ['max', 'Max'], ['sla', 'SLA met']];
-  let groups = [];
   let availableRows = [];
 
   function reset() {
@@ -473,15 +460,14 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     rerender();
   }
 
-  function renderGroups(rows, targets) {
+  function renderGroups(rows) {
     const keys = groupKeys();
     const sort = $('group-sort').value;
-    const sortValue = group => metrics.includes(sort) ? group[sort].p90 ?? -1 : group[sort];
-    groups = groupResponses(rows, keys, targets).sort((a, b) => sortValue(b) - sortValue(a) || b.count - a.count);
-    const headings = [
-      ...keys.map(key => groupNames[key]), 'Orders', 'Complete', 'Incomplete', 'Invalid',
-      ...metrics.flatMap(metric => measures.map(([, heading]) => metricNames[metric] + ' ' + heading))
-    ];
+    const sortValue = group => sort === 'count' ? group.count : group[sort].median ?? -1;
+    const groups = groupResponses(rows, keys).sort((a, b) => sortValue(b) - sortValue(a) || b.count - a.count);
+    const headings = [...keys.map(key => groupNames[key]), 'Orders', ...metrics.flatMap(metric => [
+      metricNames[metric] + ' median', metricNames[metric] + ' valid'
+    ])];
     const head = el('tr');
     for (const heading of headings) {
       const cell = el('th', heading);
@@ -501,13 +487,10 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
         } else cell.textContent = name;
         row.append(cell);
       });
-      for (const number of [group.count, group.complete, group.count - group.complete - group.invalid, group.invalid]) row.append(el('td', number));
+      row.append(el('td', group.count));
       for (const metric of metrics) {
         const summary = group[metric];
-        for (const [key] of measures) {
-          const value = summary[key];
-          row.append(el('td', key === 'n' ? value : key === 'sla' ? rate(value) : pretty(value)));
-        }
+        row.append(el('td', pretty(summary.median), 'duration'), el('td', summary.n));
       }
       return row;
     }));
@@ -515,25 +498,18 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     $('group-empty').textContent = availableRows.length ? 'No groups match the current filters.' : 'Import work orders to compare regions and countries.';
     $('export-groups').disabled = groups.length === 0;
     $('export-groups').onclick = () => download('response-summary.csv', [
-      [...headings.slice(0, keys.length + 4), ...metrics.flatMap(metric => measures.map(([key, label]) => {
-        const heading = metricNames[metric] + ' ' + label;
-        if (key === 'sla' && targets[metric] !== null) return heading + ' (≤ ' + targets[metric] / 3600000 + ' h)';
-        return key === 'n' || key === 'sla' ? heading : heading + ' (h)';
-      }))],
+      headings.map(heading => heading.endsWith(' median') ? heading + ' (h)' : heading),
       ...groups.map(group => [
-        ...group.labels, group.count, group.complete, group.count - group.complete - group.invalid, group.invalid,
-        ...metrics.flatMap(metric => measures.map(([key]) => {
-          const value = group[metric][key];
-          if (value === null) return '';
-          if (key === 'n') return value;
-          if (key === 'sla') return rate(value);
-          return (value / 3600000).toFixed(6);
-        }))
+        ...group.labels, group.count,
+        ...metrics.flatMap(metric => {
+          const { median, n } = group[metric];
+          return [median === null ? '' : (median / 3600000).toFixed(6), n];
+        })
       ])
     ]);
   }
 
-  function renderTrend(rows, targets) {
+  function renderTrend(rows) {
     const basis = dateBasis();
     const resolution = $('trend-resolution').value;
     const stat = $('trend-stat').value;
@@ -542,7 +518,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       const period = trendPeriod(row[basis].ms, offset(), resolution);
       if (period) dated.push({ ...row, dimensions: { period } });
     }
-    const data = groupResponses(dated, ['period'], targets).sort((a, b) => a.labels[0].localeCompare(b.labels[0]));
+    const data = groupResponses(dated, ['period']).sort((a, b) => a.labels[0].localeCompare(b.labels[0]));
     const max = data.reduce((best, group) => Math.max(best, ...metrics.map(metric => group[metric][stat] ?? 0)), 1);
     const grid = $('trend-grid');
     grid.replaceChildren(...data.map(group => {
@@ -569,21 +545,19 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   }
 
   function render(rows) {
-    const targets = getTargets();
     for (const metric of metrics) {
-      const summary = summarize(rows, metric, targets[metric]);
-      $(metric + '-avg').textContent = summary.average === null ? '—' : (summary.average / 3600000).toLocaleString('en-US', { maximumFractionDigits: 2 });
-      $(metric + '-note').textContent = summary.n.toLocaleString('en-US') + ' valid · Median ' + pretty(summary.median) + ' · P90 ' + pretty(summary.p90);
-      $(metric + '-sla').textContent = targets[metric] === null ? '' : 'SLA ≤ ' + pretty(targets[metric]) + ' · Met ' + rate(summary.sla);
+      const summary = summarize(rows, metric);
+      $(metric + '-median').textContent = summary.median === null ? '—' : (summary.median / 3600000).toLocaleString('en-US', { maximumFractionDigits: 2 });
+      $(metric + '-note').textContent = summary.n.toLocaleString('en-US') + ' valid orders';
     }
     const start = $('date-from').value, end = $('date-to').value;
     const reversed = start && end && start > end;
     $('filter-summary').textContent = reversed ? 'Start date is after end date.' : rows.length.toLocaleString('en-US') + ' of ' + availableRows.length.toLocaleString('en-US') + ' orders';
-    renderGroups(rows, targets);
-    renderTrend(rows, targets);
+    renderGroups(rows);
+    renderTrend(rows);
   }
 
-  for (const id of [...filters, 'date-basis', 'sla-oncall', 'sla-onsite', 'group-by', 'group-sort', 'trend-resolution', 'trend-stat']) {
+  for (const id of [...filters, 'date-basis', 'group-by', 'group-sort', 'trend-resolution', 'trend-stat']) {
     $(id).addEventListener('input', () => {
       if (id === 'filter-region') refreshOptions();
       rerender();
