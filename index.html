@@ -45,6 +45,7 @@ main{width:100%;min-width:0;max-width:1800px;padding:32px clamp(16px,3vw,42px) 2
 .message,.muted,footer,.table-footer{color:var(--muted);font-size:.875rem}
 .message.error{color:#a92138}
 .memory-status{padding:4px 10px;border-radius:99px;background:#e4f4ef;color:#116759;font-size:.81rem;font-weight:650}
+.scope-strip{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;padding:9px 12px;border-radius:8px;background:#e9effd;color:#283d76;font-size:.875rem}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 5px #1a2c4010}
 .stat{min-width:0;padding:17px;border-top:3px solid #afbed6}
@@ -110,8 +111,9 @@ dialog::backdrop{background:#182c4880}
         <div class="actions"><button id="restore-saved" hidden>Restore saved data</button><button id="demo">Try sample</button><button id="field-settings" hidden>Field settings</button><button class="primary" id="import">Import work orders</button></div>
       </header>
       <div class="message-row"><p id="message" class="message" role="status" aria-live="polite">Import an Excel, CSV or JSON file to get started.</p><span id="memory-status" class="memory-status" hidden></span></div>
+      <div class="scope-strip"><strong>In-warranty breakdown repairs</strong><span id="scope-summary" role="status"></span></div>
       <section class="stats" aria-label="Response metrics">
-        <article class="card stat"><div class="stat-label">Work orders</div><div class="stat-number" id="count">0</div><div class="stat-note">In the current selection</div></article>
+        <article class="card stat"><div class="stat-label">Work orders</div><div class="stat-number" id="count">0</div><div class="stat-note">Eligible orders in the current selection</div></article>
         <article class="card stat oncall"><div class="stat-label">Median Oncall</div><div class="stat-number"><span id="oncall-median">—</span> <span class="unit">h</span></div><div class="stat-note" id="oncall-note"></div></article>
         <article class="card stat onsite"><div class="stat-label">Median Onsite</div><div class="stat-number"><span id="onsite-median">—</span> <span class="unit">h</span></div><div class="stat-note" id="onsite-note"></div></article>
         <article class="card stat quality"><div class="stat-label">Needs review</div><div class="stat-number" id="quality">0</div><div class="stat-note" id="quality-note"></div></article>
@@ -128,6 +130,7 @@ dialog::backdrop{background:#182c4880}
         <summary>Data quality and calculation rules</summary>
         <div class="quality-row"><span id="quality-complete"></span><span id="quality-pending"></span><span id="quality-invalid"></span></div>
         <ul>
+          <li>Includes Repair orders marked Down with a populated Warranty Status other than Out of Warranty.</li>
           <li>Oncall = Dispatch Time − Account Call Time.</li>
           <li>Onsite = Arrival Time − Dispatch Time.</li>
           <li>Dispatch after arrival excludes the order from both response metrics.</li>
@@ -143,7 +146,7 @@ dialog::backdrop{background:#182c4880}
     <div class="dialog-head"><h2 id="dialog-title">Field settings</h2><button id="close-dialog" aria-label="Close field settings">×</button></div>
     <div class="dialog-body">
       <label class="field" id="excel-sheets" hidden>Excel worksheet<select id="sheet-choice"></select></label>
-      <div id="mapping-panel" class="mapping-grid" hidden><label class="field">Account Call Time *<select id="map-call"></select></label><label class="field">Dispatch Time *<select id="map-dispatch"></select></label><label class="field">Arrival Time *<select id="map-arrival"></select></label><label class="field">Work order ID<select id="map-id"></select></label><label class="field">Region<select id="map-region"></select></label><label class="field">Country<select id="map-country"></select></label><label class="field">Modality<select id="map-modality"></select></label><label class="field">Order type<select id="map-type"></select></label><label class="field">Order status<select id="map-workStatus"></select></label><label class="field">Priority<select id="map-priority"></select></label><label class="field">Onsite service<select id="map-onsiteService"></select></label></div>
+      <div id="mapping-panel" class="mapping-grid" hidden><label class="field">Account Call Time *<select id="map-call"></select></label><label class="field">Dispatch Time *<select id="map-dispatch"></select></label><label class="field">Arrival Time *<select id="map-arrival"></select></label><label class="field">Work order ID<select id="map-id"></select></label><label class="field">Region<select id="map-region"></select></label><label class="field">Country<select id="map-country"></select></label><label class="field">Modality<select id="map-modality"></select></label><label class="field">Work Order Type *<select id="map-type"></select></label><label class="field">Warranty Status *<select id="map-warranty"></select></label><label class="field">Field containing Down *<select id="map-downtime"></select></label><label class="field">Order status<select id="map-workStatus"></select></label><label class="field">Priority<select id="map-priority"></select></label><label class="field">Onsite service<select id="map-onsiteService"></select></label></div>
       <label class="field">Time zone for timestamps without an offset
         <select id="zone"><option value="480">UTC+08:00</option><option value="0">UTC+00:00</option><option value="60">UTC+01:00</option><option value="120">UTC+02:00</option><option value="-300">UTC−05:00</option><option value="-240">UTC−04:00</option></select>
       </label>
@@ -169,7 +172,9 @@ function suggestMapping(fields, { forHeaderDetection = false } = {}) {
     region: ['serviceregion', 'region', '服务区域', '区域', '地区'],
     country: ['country', 'servicecountry', '国家', '服务国家'],
     modality: ['modality', '设备类别', '产品线'],
-    type: ['workordertype', '工单类型'],
+    type: ['workordertype', 'ordertype', '工单类型'],
+    warranty: ['warrantystatus', '保修状态', '质保状态'],
+    downtime: ['workordersubtype', 'ordersubtype', 'downtimestatus', 'downtime', 'systemstatus', 'equipmentstatus', 'machinestatus', 'devicestatus', '工单子类型', '宕机状态', '设备状态'],
     workStatus: ['workorderstatus', '工单状态'],
     priority: ['priority', '优先级'],
     onsiteService: ['serviceonsiteornot', 'onsiteservice', '是否现场服务', '是否上门']
@@ -185,6 +190,16 @@ function suggestMapping(fields, { forHeaderDetection = false } = {}) {
     }
   }
   return result;
+}
+function scopeValue(value) {
+  return typeof value === 'string' ? value.normalize('NFKC').toLowerCase().trim().replace(/[\s_-]+/g, ' ') : '';
+}
+function matchesReportingScope(row, mapping) {
+  if (!mapping.warranty || !mapping.type || !mapping.downtime) return false;
+  const warranty = scopeValue(row[mapping.warranty]);
+  return Boolean(warranty && !warranty.startsWith('#') && warranty !== 'out of warranty'
+    && scopeValue(row[mapping.type]) === 'repair'
+    && scopeValue(row[mapping.downtime]) === 'down');
 }
 function excelCellValue(cell, date1904, XLSX) {
   if (!cell) return '';
@@ -582,13 +597,25 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   }
   function notice(message, error = false) { for (const id of ['message', 'dialog-message']) { $(id).textContent = message; $(id).className = error ? 'message error' : 'message'; } }
   function mapping() {
-    return Object.fromEntries(['id', 'call', 'dispatch', 'arrival', 'region', 'country', 'modality', 'type', 'workStatus', 'priority', 'onsiteService'].map(k => [k, $('map-' + k).value]));
+    return Object.fromEntries(['id', 'call', 'dispatch', 'arrival', 'region', 'country', 'modality', 'type', 'warranty', 'downtime', 'workStatus', 'priority', 'onsiteService'].map(k => [k, $('map-' + k).value]));
   }
-  function setFields(fields, preferred = {}) {
+  function setFields(fields, preferred = {}, rows = []) {
     const suggested = suggestMapping(fields);
+    // A mapped classification must have the literal Down value to establish downtime.
+    // Use another recognized status field if exactly one has that value.
+    if (!preferred.downtime && !rows.some(row => scopeValue(row[suggested.downtime]) === 'down')) {
+      const candidates = fields.filter(({ key, label, sourceLabel }) => {
+        const name = canonicalField(sourceLabel ?? label);
+        return key !== suggested.type && /subtype|status|downtime|machinedown|systemdown|宕机|设备状态|子类型/.test(name)
+          && rows.some(row => scopeValue(row[key]) === 'down');
+      });
+      if (candidates.length === 1) suggested.downtime = candidates[0].key;
+    }
     for (const k of Object.keys(suggested)) {
       const select = $('map-' + k);
-      select.replaceChildren(new Option(['call', 'dispatch', 'arrival'].includes(k) ? 'Select a timestamp' : 'None', ''));
+      const placeholder = ['call', 'dispatch', 'arrival'].includes(k) ? 'Select a timestamp'
+        : ['warranty', 'type', 'downtime'].includes(k) ? 'Select a field' : 'None';
+      select.replaceChildren(new Option(placeholder, ''));
       for (const field of fields) select.add(new Option(field.label, field.key));
       const choice = preferred[k];
       select.value = choice === '' || fields.some(f => f.key === choice) ? choice : suggested[k];
@@ -597,9 +624,19 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   }
   function visible() { return dashboard.filter(state.measured || []); }
   function refreshRows() {
-    state.measured = state.rows.map(row => measure(row, state.mapping, offset()));
+    state.measured = state.rows.filter(row => matchesReportingScope(row, state.mapping))
+      .map(row => measure(row, state.mapping, offset()));
     dashboard.annotate(state.measured);
     render();
+  }
+  function reportingNote() {
+    if (!state.rows.length) return 'Only in-warranty breakdown repair orders are included.';
+    const missing = [['warranty', 'Warranty Status'], ['downtime', 'Down status'], ['type', 'Work Order Type']]
+      .filter(([key]) => !state.mapping[key]).map(([, label]) => label);
+    if (missing.length) return 'Map ' + missing.join(', ') + ' in Field settings to calculate the response metrics.';
+    const eligible = state.measured.length;
+    if (!eligible) return 'No orders match the reporting scope. Check the mapped fields in Field settings.';
+    return eligible.toLocaleString('en-US') + ' of ' + state.rows.length.toLocaleString('en-US') + ' imported orders meet the reporting scope.';
   }
   function render() {
     const rows = visible(), complete = rows.filter(x => x.status === 'complete').length, invalid = rows.filter(x => x.status === 'invalid').length;
@@ -608,6 +645,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     $('quality-note').textContent = (rows.length - complete - invalid) + ' incomplete · ' + invalid + ' invalid' + (lateDispatch ? ' (' + lateDispatch + ' dispatched after arrival)' : '');
     dashboard.render(rows);
     $('source').textContent = state.source;
+    $('scope-summary').textContent = reportingNote();
     const pages = Math.max(1, Math.ceil(rows.length / 20)); state.page = Math.min(state.page, pages);
     $('page-label').textContent = state.page + ' / ' + pages;
     $('prev').disabled = state.page <= 1; $('next').disabled = state.page >= pages;
@@ -628,8 +666,8 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       badge.title = 'Oncall: ' + labels[x.oncall.status] + ' · Onsite: ' + labels[x.onsite.status]; td.append(badge); tr.append(td); body.append(tr);
     }
     $('empty').hidden = rows.length > 0;
-    $('empty-text').textContent = state.rows.length ? 'No work orders match these filters.' : 'Import an Excel, CSV or JSON file to view work orders.';
-    $('table-foot').textContent = 'Showing ' + rows.length + ' of ' + state.rows.length + ' work orders';
+    $('empty-text').textContent = state.measured.length ? 'No eligible work orders match these filters.' : state.rows.length ? 'No eligible work orders to display.' : 'Import an Excel, CSV or JSON file to view work orders.';
+    $('table-foot').textContent = 'Showing ' + rows.length.toLocaleString('en-US') + ' of ' + state.measured.length.toLocaleString('en-US') + ' eligible work orders';
     $('quality-complete').textContent = complete + ' complete'; $('quality-pending').textContent = rows.length - complete - invalid + ' incomplete'; $('quality-invalid').textContent = invalid + ' invalid';
   }
   function fieldsFromRows(rows) {
@@ -671,7 +709,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   async function loadRows(rows, fields, dataset, preferences, restoring = false) {
     if (!rows.length) throw new Error('The file contains no work orders.');
     state.pending = { rows, fields, dataset, preferences };
-    setFields(fields, preferences);
+    setFields(fields, preferences, rows);
     setSheetControls(dataset);
     $('field-settings').hidden = false;
     const selected = mapping();
@@ -764,7 +802,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
 
   $('field-settings').onclick = () => {
     if (!state.pending) $('zone').value = String(state.offset);
-    setFields(state.pending?.fields ?? state.fields, state.pending?.preferences ?? state.mapping);
+    setFields(state.pending?.fields ?? state.fields, state.pending?.preferences ?? state.mapping, state.pending?.rows ?? state.rows);
     setSheetControls(state.pending?.dataset ?? state.dataset);
     $('connection').showModal();
   };
@@ -816,13 +854,13 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       { name: 'DEMO-005', 'Account Call Time': '', 'Dispatch Time': '2026-11-17 09:00', 'Arrival Time': '2026-11-17 10:30' }
     ];
     const examples = [
-      ['WEU', 'Germany', 'CT', 'Repair', 'Closed', 'Normal', 'Yes'],
-      ['WEU', 'France', 'MR', 'Repair', 'Closed', 'High', 'Yes'],
-      ['SEA', 'Thailand', 'CT', 'Repair', 'Open', 'High', 'Yes'],
-      ['SEA', 'Malaysia', 'XR', 'Inspection', 'Closed', 'Normal', 'No'],
-      ['SEA', 'Thailand', 'CT', 'Repair', 'Open', 'Normal', 'Yes']
+      ['WEU', 'Germany', 'CT', 'Repair', 'Closed', 'Normal', 'Yes', 'Warranty', 'Down'],
+      ['WEU', 'France', 'MR', 'Repair', 'Closed', 'High', 'Yes', 'Warranty', 'Down'],
+      ['SEA', 'Thailand', 'CT', 'Repair', 'Open', 'High', 'Yes', 'Warranty', 'Not Down'],
+      ['SEA', 'Malaysia', 'XR', 'Inspection', 'Closed', 'Normal', 'No', 'Warranty', 'Down'],
+      ['SEA', 'Thailand', 'CT', 'Repair', 'Open', 'Normal', 'Yes', 'Out of Warranty', 'Down']
     ];
-    const headers = ['Service Region', 'Country', 'Modality', 'Work Order Type', 'Work Order Status', 'Priority', 'Service On-Site or Not'];
+    const headers = ['Service Region', 'Country', 'Modality', 'Work Order Type', 'Work Order Status', 'Priority', 'Service On-Site or Not', 'Warranty Status', 'Work Order Subtype'];
     state.rows.forEach((row, i) => Object.assign(row, Object.fromEntries(headers.map((key, j) => [key, examples[i][j]]))));
     state.fields = fieldsFromRows(state.rows);
     setFields(state.fields); state.mapping = mapping();
@@ -838,10 +876,11 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     const a = el('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   $('export').onclick = () => {
-    const lines = [['Work order ID', 'Region', 'Country', 'Modality', 'Order type', 'Order status', 'Priority', 'Onsite service', 'Account Call Time', 'Dispatch Time', 'Arrival Time', 'Oncall (min)', 'Onsite (min)', 'Oncall status', 'Onsite status']];
+    const lines = [['Work order ID', 'Region', 'Country', 'Modality', 'Order type', 'Order status', 'Priority', 'Onsite service', 'Warranty status', 'Downtime status', 'Account Call Time', 'Dispatch Time', 'Arrival Time', 'Oncall (min)', 'Onsite (min)', 'Oncall status', 'Onsite status']];
     for (const x of visible()) lines.push([
       x.row[state.mapping.id],
       ...['region', 'country', 'modality', 'type', 'workStatus', 'priority', 'onsiteService'].map(key => x.dimensions[key]),
+      x.row[state.mapping.warranty], x.row[state.mapping.downtime],
       ...['call', 'dispatch', 'arrival'].map(key => x.row[state.mapping[key]]),
       ...['oncall', 'onsite'].map(key => x[key].ms === null ? '' : (x[key].ms / 60000).toFixed(6)),
       labels[x.oncall.status], labels[x.onsite.status]
