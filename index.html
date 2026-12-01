@@ -52,6 +52,9 @@ main{width:100%;min-width:0;max-width:1800px;padding:32px clamp(16px,3vw,42px) 2
 .stat.oncall{border-top-color:#29917e}.stat.onsite{border-top-color:#4d62d8}.stat.quality{border-top-color:#b58537}
 .stat-label{font-size:.875rem;font-weight:650;color:#45546d}
 .stat-number{font-size:clamp(1.3rem,2.6vw,2.2rem);font-weight:730;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:7px 0 5px}
+.stat-pair dt{color:var(--muted);font-size:.75rem}
+.stat-pair dd{margin:0;font-size:clamp(1rem,2.2vw,1.9rem);line-height:1.3}
 .unit{font-weight:550;font-size:.875rem;color:var(--muted)}
 .stat-note{color:var(--muted);font-size:.8125rem}
 .dashboard-panel,.dashboard-filters{margin-top:16px;padding:18px}
@@ -114,8 +117,22 @@ dialog::backdrop{background:#182c4880}
       <div class="scope-strip"><strong>In-warranty breakdown repairs</strong><span id="scope-summary" role="status"></span></div>
       <section class="stats" aria-label="Response metrics">
         <article class="card stat"><div class="stat-label">Work orders</div><div class="stat-number" id="count">0</div><div class="stat-note">Eligible orders in the current selection</div></article>
-        <article class="card stat oncall"><div class="stat-label">Median Oncall</div><div class="stat-number"><span id="oncall-median">—</span> <span class="unit">h</span></div><div class="stat-note" id="oncall-note"></div></article>
-        <article class="card stat onsite"><div class="stat-label">Median Onsite</div><div class="stat-number"><span id="onsite-median">—</span> <span class="unit">h</span></div><div class="stat-note" id="onsite-note"></div></article>
+        <article class="card stat oncall">
+    <div class="stat-label">Oncall response time</div>
+    <dl class="stat-pair">
+      <div><dt>Median</dt><dd class="stat-number"><span id="oncall-median">—</span> <span class="unit">h</span></dd></div>
+      <div><dt>Mean</dt><dd class="stat-number"><span id="oncall-average">—</span> <span class="unit">h</span></dd></div>
+    </dl>
+    <div class="stat-note" id="oncall-note"></div>
+  </article>
+<article class="card stat onsite">
+    <div class="stat-label">Onsite response time</div>
+    <dl class="stat-pair">
+      <div><dt>Median</dt><dd class="stat-number"><span id="onsite-median">—</span> <span class="unit">h</span></dd></div>
+      <div><dt>Mean</dt><dd class="stat-number"><span id="onsite-average">—</span> <span class="unit">h</span></dd></div>
+    </dl>
+    <div class="stat-note" id="onsite-note"></div>
+  </article>
         <article class="card stat quality"><div class="stat-label">Needs review</div><div class="stat-number" id="quality">0</div><div class="stat-note" id="quality-note"></div></article>
       </section>
       <details open class="card dashboard-filters"><summary>Filters</summary><div class="control-grid"><label>Region<select id="filter-region"><option value="">All</option></select></label><label>Country<select id="filter-country"><option value="">All</option></select></label><label>Modality<select id="filter-modality"><option value="">All</option></select></label><label>Order type<select id="filter-type"><option value="">All</option></select></label><label>Order status<select id="filter-workStatus"><option value="">All</option></select></label><label>Priority<select id="filter-priority"><option value="">All</option></select></label><label>Onsite service<select id="filter-onsiteService"><option value="">All</option></select></label><label>Data quality<select id="status-filter"><option value="">All</option><option value="complete">Complete</option><option value="pending">Incomplete</option><option value="invalid">Invalid</option><option value="late_dispatch">Dispatch after arrival</option></select></label><label>Filter dates by<select id="date-basis"><option value="call">Call time</option><option value="dispatch">Dispatch time</option><option value="arrival">Arrival time</option></select></label><label>From<input id="date-from" type="date"></label><label>Through<input id="date-to" type="date"></label><label>Search<input id="search" type="search" placeholder="Order ID, region, country"></label></div><div class="dashboard-controls"><span id="filter-summary" class="muted" role="status"></span><button id="reset">Reset filters</button></div></details>
@@ -135,7 +152,7 @@ dialog::backdrop{background:#182c4880}
           <li>Onsite = Arrival Time − Dispatch Time.</li>
           <li>Dispatch after arrival excludes the order from both response metrics.</li>
           <li>Missing, invalid or reversed timestamps exclude the affected metric. Durations include nights and weekends.</li>
-          <li>The median is the midpoint of the valid response times.</li>
+          <li>The median is the midpoint of the valid response times. The mean is their arithmetic average.</li>
         </ul>
       </details>
       <footer>Workbooks are processed and saved in this browser. A new import replaces the saved dataset.</footer>
@@ -574,7 +591,10 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   function render(rows) {
     for (const metric of metrics) {
       const summary = summarize(rows, metric);
-      $(metric + '-median').textContent = summary.median === null ? '—' : (summary.median / 3600000).toLocaleString('en-US', { maximumFractionDigits: 2 });
+      for (const stat of ['median', 'average']) {
+        const value = summary[stat];
+        $(metric + '-' + stat).textContent = value === null ? '—' : (value / 3600000).toLocaleString('en-US', { maximumFractionDigits: 2 });
+      }
       $(metric + '-note').textContent = summary.n.toLocaleString('en-US') + ' valid orders';
     }
     const start = $('date-from').value, end = $('date-to').value;
