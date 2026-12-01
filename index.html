@@ -174,7 +174,7 @@ function suggestMapping(fields, { forHeaderDetection = false } = {}) {
     modality: ['modality', '设备类别', '产品线'],
     type: ['workordertype', 'ordertype', '工单类型'],
     warranty: ['warrantystatus', '保修状态', '质保状态'],
-    downtime: ['workordersubtype', 'ordersubtype', 'downtimestatus', 'downtime', 'systemstatus', 'equipmentstatus', 'machinestatus', 'devicestatus', '工单子类型', '宕机状态', '设备状态'],
+    downtime: ['remoteserviceresult', 'workordersubtype', 'ordersubtype', 'downtimestatus', 'downtime', 'systemstatus', 'equipmentstatus', 'machinestatus', 'devicestatus', '工单子类型', '宕机状态', '设备状态'],
     workStatus: ['workorderstatus', '工单状态'],
     priority: ['priority', '优先级'],
     onsiteService: ['serviceonsiteornot', 'onsiteservice', '是否现场服务', '是否上门']
@@ -193,6 +193,17 @@ function suggestMapping(fields, { forHeaderDetection = false } = {}) {
 }
 function scopeValue(value) {
   return typeof value === 'string' ? value.normalize('NFKC').toLowerCase().trim().replace(/[\s_-]+/g, ' ') : '';
+}
+function restoreMapping(fields, rows, saved) {
+  const mapping = saved?.mapping;
+  if (!mapping?.downtime || saved.mappingVersion >= 2) return mapping;
+  const previous = fields.find(field => field.key === mapping.downtime);
+  const previousLabel = canonicalField(previous?.sourceLabel ?? previous?.label);
+  if (!['workordersubtype', 'ordersubtype', '工单子类型'].includes(previousLabel)) return mapping;
+  const results = fields.filter(field => canonicalField(field.sourceLabel ?? field.label) === 'remoteserviceresult');
+  if (results.length !== 1 || rows.some(row => scopeValue(row[mapping.downtime]) === 'down')) return mapping;
+  const [result] = results;
+  return rows.some(row => scopeValue(row[result.key]) === 'down') ? { ...mapping, downtime: result.key } : mapping;
 }
 function matchesReportingScope(row, mapping) {
   if (!mapping.warranty || !mapping.type || !mapping.downtime) return false;
@@ -601,9 +612,10 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   }
   function setFields(fields, preferred = {}, rows = []) {
     const suggested = suggestMapping(fields);
-    // A mapped classification must have the literal Down value to establish downtime.
-    // Use another recognized status field if exactly one has that value.
-    if (!preferred.downtime && !rows.some(row => scopeValue(row[suggested.downtime]) === 'down')) {
+    const downtimeField = fields.find(field => field.key === suggested.downtime);
+    const remoteResult = canonicalField(downtimeField?.sourceLabel ?? downtimeField?.label) === 'remoteserviceresult';
+    // For older export formats, use a unique known status field containing Down.
+    if (!preferred.downtime && !remoteResult && !rows.some(row => scopeValue(row[suggested.downtime]) === 'down')) {
       const candidates = fields.filter(({ key, label, sourceLabel }) => {
         const name = canonicalField(sourceLabel ?? label);
         return key !== suggested.type && /subtype|status|downtime|machinedown|systemdown|宕机|设备状态|子类型/.test(name)
@@ -706,8 +718,10 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     if (sheets.length) choice.value = dataset.sheet;
   }
 
-  async function loadRows(rows, fields, dataset, preferences, restoring = false) {
+  async function loadRows(rows, fields, dataset, saved) {
     if (!rows.length) throw new Error('The file contains no work orders.');
+    const restoring = Boolean(saved);
+    const preferences = restoreMapping(fields, rows, saved);
     state.pending = { rows, fields, dataset, preferences };
     setFields(fields, preferences, rows);
     setSheetControls(dataset);
@@ -745,7 +759,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     state.savedCurrent = false;
     const { file, fileName, sheet } = state.dataset;
     try {
-      await savedDataset('save', { file, fileName, sheet, mapping: state.mapping, offset: $('zone').value });
+      await savedDataset('save', { file, fileName, sheet, mapping: state.mapping, mappingVersion: 2, offset: $('zone').value });
       state.saved = true;
       state.savedCurrent = true;
     } catch {
@@ -764,7 +778,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       if (!sheets.length) throw new Error('The workbook has no visible worksheets.');
       dataset.sheet = sheets.includes(saved?.sheet) ? saved.sheet : sheets[0];
       const { rows, fields } = rowsFromExcel(dataset.book, dataset.sheet, XLSX);
-      await loadRows(rows, fields, dataset, saved?.mapping, Boolean(saved));
+      await loadRows(rows, fields, dataset, saved);
       return;
     }
     if (/\.xls$/i.test(fileName)) throw new Error('Save legacy .xls files as .xlsx before importing.');
@@ -776,7 +790,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       throw new Error('This file is not UTF-8 encoded. Export it as .xlsx or UTF-8 CSV.');
     }
     const rows = extractRows(/^\s*[\[{]/.test(source) ? JSON.parse(source) : parseCSV(source));
-    await loadRows(rows, fieldsFromRows(rows), dataset, saved?.mapping, Boolean(saved));
+    await loadRows(rows, fieldsFromRows(rows), dataset, saved);
   }
 
   async function restore() {
