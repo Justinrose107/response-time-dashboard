@@ -492,7 +492,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     const sortValue = group => sort === 'count' ? group.count : group[sort].median ?? -1;
     const groups = groupResponses(rows, keys).sort((a, b) => sortValue(b) - sortValue(a) || b.count - a.count);
     const headings = [...keys.map(key => groupNames[key]), 'Orders', ...metrics.flatMap(metric => [
-      metricNames[metric] + ' median', metricNames[metric] + ' valid'
+      metricNames[metric] + ' median', metricNames[metric] + ' mean', metricNames[metric] + ' valid'
     ])];
     const head = el('tr');
     for (const heading of headings) {
@@ -515,8 +515,8 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       });
       row.append(el('td', group.count));
       for (const metric of metrics) {
-        const summary = group[metric];
-        row.append(el('td', pretty(summary.median), 'duration'), el('td', summary.n));
+        const { median, average, n } = group[metric];
+        row.append(el('td', pretty(median), 'duration'), el('td', pretty(average), 'duration'), el('td', n));
       }
       return row;
     }));
@@ -524,12 +524,13 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     $('group-empty').textContent = availableRows.length ? 'No groups match the current filters.' : 'Import work orders to compare regions and countries.';
     $('export-groups').disabled = groups.length === 0;
     $('export-groups').onclick = () => download('response-summary.csv', [
-      headings.map(heading => heading.endsWith(' median') ? heading + ' (h)' : heading),
+      headings.map(heading => / (median|mean)$/.test(heading) ? heading + ' (h)' : heading),
       ...groups.map(group => [
         ...group.labels, group.count,
         ...metrics.flatMap(metric => {
-          const { median, n } = group[metric];
-          return [median === null ? '' : (median / 3600000).toFixed(6), n];
+          const { median, average, n } = group[metric];
+          const hours = [median, average].map(value => value === null ? '' : (value / 3600000).toFixed(6));
+          return [...hours, n];
         })
       ])
     ]);
