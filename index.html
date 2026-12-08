@@ -18,8 +18,6 @@ button:hover:not(:disabled){background:#eff3ff;border-color:#bdcbfa}
 button:disabled{opacity:.48;cursor:default}
 button.primary{color:#fff;background:var(--accent);border-color:var(--accent)}
 button.primary:hover:not(:disabled){color:#fff;background:#244acc;border-color:#244acc}
-button.danger{background:#a92138;color:#fff;border-color:#a92138}
-button.danger:hover:not(:disabled){background:#861a2c;border-color:#861a2c}
 :is(a,button,input,select,summary):focus-visible{outline:3px solid #5374ff;outline-offset:2px}
 a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
@@ -32,9 +30,6 @@ a{color:inherit;text-decoration:none}
 .rail nav{display:grid;gap:5px}
 .rail nav a{display:block;padding:10px 11px;border-radius:8px;font-size:.875rem}
 .rail nav a:hover,.rail nav a:focus-visible{background:#253758;color:white}
-.rail-footer{margin-top:auto}
-button.quiet{background:transparent;border-color:#52617c;color:#dbe5f8}
-button.quiet:hover:not(:disabled){background:#253758;border-color:#8294bb}
 main{width:100%;min-width:0;max-width:1800px;padding:32px clamp(16px,3vw,42px) 22px;margin:0 auto}
 .page-header,.panel-head,.table-footer,.message-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .page-header{align-items:flex-start;gap:18px}
@@ -44,7 +39,6 @@ main{width:100%;min-width:0;max-width:1800px;padding:32px clamp(16px,3vw,42px) 2
 .message-row{min-height:45px;flex-wrap:wrap;margin:5px 0 10px}
 .message,.muted,footer,.table-footer{color:var(--muted);font-size:.875rem}
 .message.error{color:#a92138}
-.memory-status{padding:4px 10px;border-radius:99px;background:#e4f4ef;color:#116759;font-size:.81rem;font-weight:650}
 .scope-strip{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;padding:9px 12px;border-radius:8px;background:#e9effd;color:#283d76;font-size:.875rem}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 5px #1a2c4010}
@@ -98,7 +92,7 @@ dialog::backdrop{background:#182c4880}
 .dialog-head button{min-height:34px;padding:3px 10px}
 .dialog-body{display:grid;gap:14px;padding:18px}
 .mapping-grid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
-@media(max-width:1020px){.shell{grid-template-columns:minmax(0,1fr)}.rail{height:auto;position:static;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;padding:11px 16px;flex-wrap:wrap}.rail nav{display:flex;flex-wrap:wrap;gap:2px}.rail nav a{padding:6px 7px}.rail-footer{margin:0}}
+@media(max-width:1020px){.shell{grid-template-columns:minmax(0,1fr)}.rail{height:auto;position:static;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;padding:11px 16px;flex-wrap:wrap}.rail nav{display:flex;flex-wrap:wrap;gap:2px}.rail nav a{padding:6px 7px}}
 @media(max-width:720px){main{padding:20px 12px}.page-header{display:grid}.actions{justify-content:flex-start}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:12px}.dashboard-panel,.dashboard-filters{padding:12px}.control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trend-row{grid-template-columns:82px 1fr 1fr;gap:6px}}
 </style>
 </head><body>
@@ -106,14 +100,13 @@ dialog::backdrop{background:#182c4880}
     <aside class="rail">
       <a class="brand" href="#overview"><span class="logo" aria-hidden="true"></span><span>Service Response</span></a>
       <nav aria-label="Dashboard"><a href="#overview">Overview</a><a href="#analysis">Regional performance</a><a href="#trends">Response trends</a><a href="#details">Work orders</a></nav>
-      <div class="rail-footer"><button id="clear-saved" class="quiet" hidden>Clear saved data</button></div>
     </aside>
     <main id="overview">
       <header class="page-header">
         <div><h1>Response Time Dashboard</h1><p id="source" class="source">No work orders loaded</p></div>
-        <div class="actions"><button id="restore-saved" hidden>Restore saved data</button><button id="demo">Try sample</button><button id="field-settings" hidden>Field settings</button><button class="primary" id="import">Import work orders</button></div>
+        <div class="actions"><button id="demo">Try sample</button><button id="field-settings" hidden>Field settings</button><button class="primary" id="import">Import work orders</button></div>
       </header>
-      <div class="message-row"><p id="message" class="message" role="status" aria-live="polite">Import an Excel, CSV or JSON file to get started.</p><span id="memory-status" class="memory-status" hidden></span></div>
+      <div class="message-row"><p id="message" class="message" role="status" aria-live="polite">Import an Excel, CSV or JSON file to get started.</p></div>
       <div class="scope-strip"><strong>In-warranty breakdown repairs</strong><span id="scope-summary" role="status"></span></div>
       <section class="stats" aria-label="Response metrics">
         <article class="card stat"><div class="stat-label">Work orders</div><div class="stat-number" id="count">0</div><div class="stat-note">Eligible orders in the current selection</div></article>
@@ -155,7 +148,7 @@ dialog::backdrop{background:#182c4880}
           <li>The median is the midpoint of the valid response times. The mean is their arithmetic average.</li>
         </ul>
       </details>
-      <footer>Workbooks are processed and saved in this browser. A new import replaces the saved dataset.</footer>
+      <footer>Imported data is available while this page is open. Import your file again after refreshing or reopening the dashboard.</footer>
     </main>
   </div>
   <input hidden type="file" id="file" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json">
@@ -169,12 +162,6 @@ dialog::backdrop{background:#182c4880}
       </label>
       <p id="dialog-message" class="message" role="status"></p>
       <div class="actions"><button class="primary" id="apply">Apply settings</button></div>
-    </div>
-  </dialog>
-  <dialog id="forget-dialog" aria-labelledby="forget-title">
-    <div class="dialog-head"><h2 id="forget-title">Clear saved data?</h2></div>
-    <div class="dialog-body"><p>Remove the saved workbook and its field settings from this browser.</p>
-      <div class="actions"><button id="cancel-clear">Cancel</button><button class="danger" id="confirm-clear">Clear data</button></div>
     </div>
   </dialog>
   <script src="./vendor/xlsx-0.20.3.js"></script><script>function canonicalField(value) {
@@ -210,17 +197,6 @@ function suggestMapping(fields, { forHeaderDetection = false } = {}) {
 }
 function scopeValue(value) {
   return typeof value === 'string' ? value.normalize('NFKC').toLowerCase().trim().replace(/[\s_-]+/g, ' ') : '';
-}
-function restoreMapping(fields, rows, saved) {
-  const mapping = saved?.mapping;
-  if (!mapping?.downtime || saved.mappingVersion >= 2) return mapping;
-  const previous = fields.find(field => field.key === mapping.downtime);
-  const previousLabel = canonicalField(previous?.sourceLabel ?? previous?.label);
-  if (!['workordersubtype', 'ordersubtype', '工单子类型'].includes(previousLabel)) return mapping;
-  const results = fields.filter(field => canonicalField(field.sourceLabel ?? field.label) === 'remoteserviceresult');
-  if (results.length !== 1 || rows.some(row => scopeValue(row[mapping.downtime]) === 'down')) return mapping;
-  const [result] = results;
-  return rows.some(row => scopeValue(row[result.key]) === 'down') ? { ...mapping, downtime: result.key } : mapping;
 }
 function matchesReportingScope(row, mapping) {
   if (!mapping.warranty || !mapping.type || !mapping.downtime) return false;
@@ -382,25 +358,11 @@ function validateMapping(map) {
   if (fields.some(x => typeof x !== 'string' || !x) || new Set(fields).size !== 3) throw new Error('Select a different field for each of the three timestamps.');
   return map;
 }
-async function savedDataset(action, dataset) {
-  const database = await new Promise((resolve, reject) => {
-    const opening = indexedDB.open('service-response-dashboard', 1);
-    opening.onupgradeneeded = () => opening.result.createObjectStore('datasets');
-    opening.onsuccess = () => resolve(opening.result);
-    opening.onerror = () => reject(opening.error);
-    opening.onblocked = () => reject(new Error('Browser storage is busy.'));
-  });
+function clearLegacyDataset() {
   try {
-    return await new Promise((resolve, reject) => {
-      const transaction = database.transaction('datasets', action === 'read' ? 'readonly' : 'readwrite');
-      const store = transaction.objectStore('datasets');
-      const operation = action === 'read' ? store.get('latest')
-        : action === 'save' ? store.put(dataset, 'latest') : store.delete('latest');
-      transaction.oncomplete = () => resolve(operation.result);
-      transaction.onabort = () => reject(transaction.error ?? operation.error ?? new Error('Browser storage could not finish.'));
-    });
-  } finally {
-    database.close();
+    globalThis.indexedDB?.deleteDatabase('service-response-dashboard');
+  } catch {
+    // Browser storage can be disabled. Imports only use the current page's memory.
   }
 }
 function summarize(rows, metric) {
@@ -615,7 +577,7 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
 }
 (function clientApp() {
   const $ = id => document.getElementById(id);
-  const state = { rows: [], fields: [], mapping: {}, page: 1, offset: 480, source: 'No work orders loaded', saved: false, savedCurrent: false };
+  const state = { rows: [], fields: [], mapping: {}, page: 1, offset: 480, source: 'No work orders loaded' };
   const labels = { ok: 'Valid', missing_start: 'Missing start time', missing_end: 'Missing end time', invalid_start: 'Invalid start time', invalid_end: 'Invalid end time', negative: 'End precedes start', late_dispatch: 'Excluded: dispatch after arrival' };
   const offset = () => state.offset;
   const txt = value => value == null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -708,17 +670,10 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     for (const row of rows) for (const key of Object.keys(row)) keys.add(key);
     return [...keys].map(key => ({ key, label: key }));
   }
-  function updateMemoryControls() {
-    $('memory-status').hidden = !state.saved;
-    $('memory-status').textContent = state.savedCurrent ? 'Saved in this browser' : 'Previous dataset saved';
-    $('clear-saved').hidden = !state.saved;
-    $('restore-saved').hidden = !state.saved || state.savedCurrent;
-  }
-
   async function run(task) {
     if (state.busy) return;
     state.busy = true;
-    const controls = ['import', 'demo', 'field-settings', 'apply', 'sheet-choice', 'clear-saved', 'restore-saved', 'confirm-clear'];
+    const controls = ['import', 'demo', 'field-settings', 'apply', 'sheet-choice'];
     controls.forEach(id => { $(id).disabled = true; });
     try {
       await task();
@@ -727,7 +682,6 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     } finally {
       state.busy = false;
       controls.forEach(id => { $(id).disabled = false; });
-      updateMemoryControls();
     }
   }
 
@@ -739,25 +693,22 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     if (sheets.length) choice.value = dataset.sheet;
   }
 
-  async function loadRows(rows, fields, dataset, saved) {
+  function loadRows(rows, fields, dataset) {
     if (!rows.length) throw new Error('The file contains no work orders.');
-    const restoring = Boolean(saved);
-    const preferences = restoreMapping(fields, rows, saved);
-    state.pending = { rows, fields, dataset, preferences };
-    setFields(fields, preferences, rows);
+    state.pending = { rows, fields, dataset };
+    setFields(fields, {}, rows);
     setSheetControls(dataset);
     $('field-settings').hidden = false;
     const selected = mapping();
     if (selected.call && selected.dispatch && selected.arrival) {
-      const message = (restoring ? 'Restored ' : 'Imported ') + rows.length.toLocaleString('en-US') + ' work orders.';
-      await apply(message, restoring);
+      apply('Imported ' + rows.length.toLocaleString('en-US') + ' work orders.');
     } else {
       notice('Select the three timestamp fields. Duplicate headers show the Excel column letter.');
       if (!$('connection').open) $('connection').showModal();
     }
   }
 
-  async function apply(message = 'Field settings applied.', restoring = false) {
+  function apply(message = 'Field settings applied.') {
     state.mapping = validateMapping(mapping());
     state.offset = Number($('zone').value);
     if (state.pending) {
@@ -773,33 +724,21 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     refreshRows();
     if ($('connection').open) $('connection').close();
     notice(message);
-    if (!state.dataset || restoring) {
-      state.savedCurrent = restoring;
-      return;
-    }
-    state.savedCurrent = false;
-    const { file, fileName, sheet } = state.dataset;
-    try {
-      await savedDataset('save', { file, fileName, sheet, mapping: state.mapping, mappingVersion: 2, offset: $('zone').value });
-      state.saved = true;
-      state.savedCurrent = true;
-    } catch {
-      notice(message + ' This browser could not save the dataset for next time.', true);
-    }
   }
 
-  async function readSource(file, fileName, saved = null) {
+  async function readSource(file) {
     if (file.size > 25 * 1024 * 1024) throw new Error('Choose a file smaller than 25 MB.');
+    const fileName = file.name;
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const dataset = { file, fileName };
+    const dataset = { fileName };
     if (/\.xlsx$/i.test(fileName) || bytes[0] === 0x50 && bytes[1] === 0x4b) {
       if (typeof XLSX === 'undefined') throw new Error('The Excel reader could not load. Refresh and try again.');
       dataset.book = readExcel(bytes, XLSX);
       const sheets = visibleSheets(dataset.book);
       if (!sheets.length) throw new Error('The workbook has no visible worksheets.');
-      dataset.sheet = sheets.includes(saved?.sheet) ? saved.sheet : sheets[0];
+      dataset.sheet = sheets[0];
       const { rows, fields } = rowsFromExcel(dataset.book, dataset.sheet, XLSX);
-      await loadRows(rows, fields, dataset, saved);
+      loadRows(rows, fields, dataset);
       return;
     }
     if (/\.xls$/i.test(fileName)) throw new Error('Save legacy .xls files as .xlsx before importing.');
@@ -811,33 +750,12 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
       throw new Error('This file is not UTF-8 encoded. Export it as .xlsx or UTF-8 CSV.');
     }
     const rows = extractRows(/^\s*[\[{]/.test(source) ? JSON.parse(source) : parseCSV(source));
-    await loadRows(rows, fieldsFromRows(rows), dataset, saved);
-  }
-
-  async function restore() {
-    let saved;
-    try {
-      saved = await savedDataset('read');
-    } catch {
-      notice('Browser storage is unavailable. You can still import and analyse files for this session.');
-      return;
-    }
-    if (!saved) return;
-    state.saved = true;
-    notice('Restoring the last imported dataset…');
-    // Give the browser a chance to paint while the workbook is decoded.
-    await new Promise(resolve => setTimeout(resolve, 0));
-    if ([...$('zone').options].some(option => option.value === saved.offset)) $('zone').value = saved.offset;
-    try {
-      await readSource(saved.file, saved.fileName, saved);
-    } catch (error) {
-      notice('Could not restore saved data. ' + error.message, true);
-    }
+    loadRows(rows, fieldsFromRows(rows), dataset);
   }
 
   $('field-settings').onclick = () => {
     if (!state.pending) $('zone').value = String(state.offset);
-    setFields(state.pending?.fields ?? state.fields, state.pending?.preferences ?? state.mapping, state.pending?.rows ?? state.rows);
+    setFields(state.pending?.fields ?? state.fields, state.pending ? {} : state.mapping, state.pending?.rows ?? state.rows);
     setSheetControls(state.pending?.dataset ?? state.dataset);
     $('connection').showModal();
   };
@@ -851,35 +769,22 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     run(async () => {
       notice('Reading ' + file.name + '…');
       $('zone').value = String(state.offset);
-      await readSource(file, file.name);
+      await readSource(file);
     });
   };
-  $('sheet-choice').onchange = () => run(async () => {
+  $('sheet-choice').onchange = () => run(() => {
     const current = state.pending?.dataset ?? state.dataset;
     const dataset = { ...current, sheet: $('sheet-choice').value };
     try {
       const { rows, fields } = rowsFromExcel(dataset.book, dataset.sheet, XLSX);
-      await loadRows(rows, fields, dataset);
+      loadRows(rows, fields, dataset);
     } catch (error) {
       setSheetControls(current);
       throw error;
     }
   });
-  $('restore-saved').onclick = () => run(restore);
-  $('clear-saved').onclick = () => $('forget-dialog').showModal();
-  $('cancel-clear').onclick = () => $('forget-dialog').close();
-  $('confirm-clear').onclick = () => run(async () => {
-    $('forget-dialog').close();
-    await savedDataset('clear');
-    Object.assign(state, { saved: false, savedCurrent: false, pending: null, dataset: null, rows: [], fields: [], mapping: {}, offset: 480, source: 'No work orders loaded', page: 1 });
-    $('field-settings').hidden = true;
-    $('zone').value = '480';
-    dashboard.reset();
-    refreshRows();
-    notice('Saved data cleared from this browser.');
-  });
   $('demo').onclick = () => {
-    state.pending = null; state.dataset = null; state.savedCurrent = false;
+    state.pending = null; state.dataset = null;
     $('excel-sheets').hidden = true; $('field-settings').hidden = false;
     state.rows = [
       { name: 'DEMO-001', 'Account Call Time': '2026-11-16 09:00', 'Dispatch Time': '2026-11-16 09:45', 'Arrival Time': '2026-11-16 11:55' },
@@ -902,7 +807,6 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
     state.source = 'Sample dataset · 5 fictional work orders'; state.page = 1;
     dashboard.reset(); refreshRows();
     notice('Viewing sample data.');
-    updateMemoryControls();
   };
   $('prev').onclick = () => { state.page--; render(); }; $('next').onclick = () => { state.page++; render(); };
   function download(filename, lines) {
@@ -924,6 +828,9 @@ function dashboardControls({ $, el, pretty, download, mapping, rerender, offset 
   };
   const dashboard = dashboardControls({ $, el, pretty, download, mapping: () => state.mapping, offset, rerender: () => { state.page = 1; render(); } });
   refreshRows();
-  run(restore);
+  clearLegacyDataset();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
+  });
 })();</script>
 </body></html>
